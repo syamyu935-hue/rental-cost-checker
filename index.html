@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>賃貸・初期費用ぼったくりチェッカー｜見積もりから削れる項目を30秒診断</title>
+<meta name="description" content="賃貸の見積書を貼るだけで、宅建業法・国交省ガイドラインに基づき削れる項目（仲介手数料・消毒代・サポート費など）と交渉メッセージを30秒で自動作成。">
+<meta property="og:title" content="賃貸・初期費用ぼったくりチェッカー">
+<meta property="og:description" content="その見積もり、数万〜十数万円高くない？削れる項目と交渉文面を30秒でチェック。">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg: #f4f6f4;
+    --surface: #ffffff;
+    --surface-2: #ecf0ec;
+    --ink: #111613;
+    --muted: #5a655e;
+    --line: #dbe1dc;
+    --accent: #0f766e;
+    --save: #059669;
+    --save-bg: #d1fae5;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --cut: #dc2626;
+    --cut-bg: #fee2e2;
+    --shadow: 0 2px 6px rgba(0,0,0,0.05), 0 10px 28px rgba(15, 23, 42, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c100e;
+      --surface: #151a17;
+      --surface-2: #1e2521;
+      --ink: #edf2ee;
+      --muted: #95a199;
+      --line: #28312b;
+      --accent: #2dd4bf;
+      --save: #34d399;
+      --save-bg: rgba(52, 211, 153, 0.16);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.16);
+      --cut: #f87171;
+      --cut-bg: rgba(248, 113, 113, 0.16);
+      --shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px 16px 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #0f766e, #059669);
+    color: #fff; display: grid; place-items: center; flex-shrink: 0;
+  }
+  h1 { font-size: 18px; margin: 0; letter-spacing: -0.02em; }
+  .sub { font-size: 12px; color: var(--muted); margin: 0; }
+  .grid { display: grid; gap: 14px; }
+  @media (min-width: 760px) { .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-items: start; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px; box-shadow: var(--shadow);
+  }
+  .hero { background: linear-gradient(135deg, #0f766e 0%, #064e3b 100%); color: #fff; border: 0; }
+  .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .hero-label { font-size: 12px; opacity: 0.88; font-weight: 600; }
+  .hero-amount { font-size: 36px; font-weight: 800; margin: 2px 0 8px; letter-spacing: -0.02em; }
+  .rank-pill {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.28);
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+  .bar-track {
+    height: 10px; border-radius: 999px; background: rgba(255,255,255,0.2);
+    overflow: hidden; display: flex; margin: 10px 0 8px;
+  }
+  .bar-save { background: #34d399; height: 100%; transition: width .25s ease; }
+  .bar-keep { background: rgba(255,255,255,0.55); height: 100%; transition: width .25s ease; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; opacity: 0.94; }
+
+  .paste-box {
+    width: 100%; min-height: 82px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink); border-radius: 10px;
+    padding: 10px; font-size: 12.5px; font-family: inherit; resize: vertical;
+  }
+  .paste-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .photo-preview { margin-top: 10px; border-radius: 10px; max-width: 100%; max-height: 220px; object-fit: contain; border: 1px solid var(--line); display: none; }
+
+  .rent-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line);
+  }
+  .rent-bar label { font-size: 13px; font-weight: 700; }
+  .input-yen {
+    display: inline-flex; align-items: center; background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; gap: 4px;
+  }
+  .input-yen input {
+    width: 96px; border: 0; background: transparent; color: var(--ink);
+    font-size: 15px; font-weight: 700; text-align: right; outline: none;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 999px; cursor: pointer;
+  }
+  .item-list { display: flex; flex-direction: column; gap: 10px; }
+  .item-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface); }
+  .item-row.cuttable { border-left: 4px solid var(--cut); }
+  .item-row.negotiable { border-left: 4px solid var(--warn); }
+  .item-row.fixed { border-left: 4px solid var(--line); }
+  .item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .item-name-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .item-name { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }
+  .badge.cut { background: var(--cut-bg); color: var(--cut); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.ok { background: var(--surface-2); color: var(--muted); }
+  .item-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .item-note { font-size: 12px; color: var(--muted); margin: 5px 0 0; }
+  .toggle-btn {
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  }
+  .toggle-btn.selected { background: var(--save-bg); color: var(--save); border-color: transparent; }
+  .del-btn { border: 0; background: transparent; color: var(--muted); font-size: 16px; padding: 4px 6px; cursor: pointer; }
+
+  .add-box {
+    display: grid; grid-template-columns: 1fr 110px auto; gap: 8px;
+    margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line);
+  }
+  .add-box input {
+    min-width: 0; border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 13px; outline: none;
+  }
+  .btn-primary {
+    border: 0; background: var(--accent); color: #fff; font-weight: 700;
+    font-size: 12.5px; padding: 9px 13px; border-radius: 10px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn-ghost {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-weight: 600; font-size: 12px; padding: 7px 11px; border-radius: 9px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .tone-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tone-btn {
+    flex: 1; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+    font-size: 12px; font-weight: 700; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+  }
+  .tone-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+  .msg-box {
+    width: 100%; min-height: 220px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink); border-radius: 12px;
+    padding: 12px; font-size: 13px; line-height: 1.6; resize: vertical; font-family: inherit;
+  }
+  .section-title { font-size: 15px; font-weight: 700; margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .offer-list { display: grid; gap: 10px; margin-top: 10px; }
+  .offer-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
+    text-decoration: none; color: var(--ink);
+  }
+  .offer-title { font-size: 13.5px; font-weight: 700; }
+  .offer-desc { font-size: 11.5px; color: var(--muted); }
+  .offer-cta { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  footer { margin-top: 24px; font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.6; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px;
+    transform: translateX(-50%); background: #141815; color: #fff;
+    padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 14.5l2 2 3.5-4"/></svg>
+      </div>
+      <div>
+        <h1>賃貸・初期費用ぼったくりチェッカー</h1>
+        <p class="sub">見積書から「削れる項目」と「交渉文面」を30秒で抽出</p>
+      </div>
+    </div>
+    <button class="btn-ghost" id="resetBtn" type="button">初期例に戻す</button>
+  </header>
+
+  <main class="grid grid-2">
+    <div class="grid">
+      <section class="card hero">
+        <div class="hero-top">
+          <div>
+            <div class="hero-label">交渉・見直しで削減できる見込み額</div>
+            <div class="hero-amount mono" id="heroSave">¥0</div>
+          </div>
+          <div class="rank-pill" id="heroRank">判定中</div>
+        </div>
+        <div class="bar-track" aria-hidden="true">
+          <div class="bar-save" id="barSave" style="width:0%"></div>
+          <div class="bar-keep" id="barKeep" style="width:100%"></div>
+        </div>
+        <div class="hero-meta">
+          <span>元の見積合計: <strong class="mono" id="heroTotal">¥0</strong></span>
+          <span>見直し後の目安: <strong class="mono" id="heroAfter">¥0</strong></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title"><span>📥 見積書テキスト一括読み込み</span></div>
+        <p class="sub" style="margin-bottom:8px;">iPhoneで見積書の写真を長押しコピーした文字や、メール明細をそのまま貼ると自動で項目分解します。</p>
+        <textarea class="paste-box" id="pasteBox" placeholder="例：&#10;仲介手数料 132,000円&#10;室内消毒代 19,800円&#10;24時間サポート 16,500円&#10;火災保険 22,000円"></textarea>
+        <div class="paste-actions">
+          <button class="btn-primary" id="parseBtn" type="button">テキストから自動抽出</button>
+          <label class="btn-ghost" for="photoInput" style="cursor:pointer;">📷 見積書写真を開いて見比べる</label>
+          <input id="photoInput" type="file" accept="image/*" style="display:none;">
+        </div>
+        <img id="photoPreview" class="photo-preview" alt="選択した見積書画像">
+      </section>
+
+      <section class="card">
+        <div class="rent-bar">
+          <label for="rentInput">月額家賃（基準）</label>
+          <div class="input-yen">
+            <span>¥</span>
+            <input id="rentInput" class="mono" type="number" inputmode="numeric" step="1000" min="0">
+          </div>
+        </div>
+
+        <div class="section-title"><span>⚡ よくある追加項目をワンタップ追加</span></div>
+        <div class="chips" id="presetChips">
+          <button class="chip" type="button" data-name="室内消毒費" data-amt="19800">+ 室内消毒 ¥19,800</button>
+          <button class="chip" type="button" data-name="24時間安心サポート" data-amt="16500">+ 24hサポート ¥16,500</button>
+          <button class="chip" type="button" data-name="書類作成費" data-amt="11000">+ 書類作成費 ¥11,000</button>
+          <button class="chip" type="button" data-name="害虫駆除費" data-amt="16500">+ 害虫駆除 ¥16,500</button>
+          <button class="chip" type="button" data-name="簡易消火器" data-amt="6600">+ 消火器 ¥6,600</button>
+        </div>
+
+        <div class="section-title"><span>見積もり明細（タップで金額修正・交渉対象切替）</span></div>
+        <div class="item-list" id="itemList"></div>
+
+        <div class="add-box">
+          <input id="newName" type="text" placeholder="項目名（例：除菌消臭）">
+          <input id="newAmt" class="mono" type="number" inputmode="numeric" placeholder="金額">
+          <button class="btn-primary" id="addBtn" type="button">追加</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="section-title">
+          <span>✉️ そのまま送れる交渉メッセージ</span>
+          <button class="btn-primary" id="copyBtn" type="button">コピーする</button>
+        </div>
+        <div class="tone-row">
+          <button class="tone-btn active" data-tone="polite" type="button">丁寧め（角が立たない）</button>
+          <button class="tone-btn" data-tone="firm" type="button">強気（根拠明記）</button>
+        </div>
+        <textarea class="msg-box" id="msgBox" readonly></textarea>
+      </section>
+
+      <section class="card">
+        <div class="section-title"><span>💡 あわせて初期費用・引越し費を下げる（PR）</span></div>
+        <p class="sub">※ASP（A8.net・もしも等）の提携後に、下のURLをご自身のリンクに差し替えます。</p>
+        <div class="offer-list">
+          <a class="offer-card" href="#affiliate-moving" onclick="return false;">
+            <div>
+              <div class="offer-title">🚚 引越し一括見積もり比較</div>
+              <div class="offer-desc">繁忙期でも相見積もりで平均3〜5割ダウン</div>
+            </div>
+            <span class="offer-cta">比較する →</span>
+          </a>
+          <a class="offer-card" href="#affiliate-insurance" onclick="return false;">
+            <div>
+              <div class="offer-title">🔥 自分で入るネット火災保険</div>
+              <div class="offer-desc">年4,000円〜で2万円の不動産指定保険を代替</div>
+            </div>
+            <span class="offer-cta">試算する →</span>
+          </a>
+          <a class="offer-card" href="#affiliate-internet" onclick="return false;">
+            <div>
+              <div class="offer-title">📶 新居の光回線キャッシュバック</div>
+              <div class="offer-desc">工事費無料＋高額還元で引越し代を回収</div>
+            </div>
+            <span class="offer-cta">確認する →</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title"><span>📋 判定の根拠（宅建業法・国交省指針）</span></div>
+        <p class="sub" style="line-height:1.65;">
+          ・<strong>仲介手数料</strong>：宅建業法上、原則は家賃0.5ヶ月分＋税（借主の事前承諾があれば1ヶ月＋税）。半額交渉の余地あり。<br>
+          ・<strong>室内消毒・24時間サポート・書類作成費</strong>：任意の付帯商品や二重請求にあたるケースが多く、外せる確率が高い項目です。<br>
+          ・<strong>火災保険</strong>：不動産会社指定ではなく、同等補償のネット保険（年4,000〜5,000円程度）に自分で加入できる物件が多数あります。
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    本ツールの診断結果は宅建業法・国交省ガイドラインに基づく一般的な目安であり、最終的な契約条件は各不動産会社・重要事項説明書をご確認ください。<br>
+    当サイトはアフィリエイト広告（PR）を含みます。
+  </footer>
+</div>
+
+<div class="toast" id="toast">コピーしました</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = "public_rental_checker_v1";
+  const DEFAULT_DATA = {
+    rent: 120000,
+    tone: "polite",
+    items: [
+      { id: "broker", name: "仲介手数料", amount: 132000, kind: "warn", target: true, saveEst: 66000, note: "原則0.5ヶ月＋税（¥66,000）。事前承諾の記載がなければ減額交渉可" },
+      { id: "disinfect", name: "室内消毒・抗菌施工", amount: 19800, kind: "cut", target: true, saveEst: 19800, note: "任意オプションの定番。外せる確率が非常に高い" },
+      { id: "support24", name: "24時間安心サポート", amount: 16500, kind: "cut", target: true, saveEst: 16500, note: "任意加入が多く、不要として外せるケース多数" },
+      { id: "docfee", name: "書類作成費・事務手数料", amount: 11000, kind: "cut", target: true, saveEst: 11000, note: "仲介手数料との二重取りになるため削除交渉しやすい" },
+      { id: "fire", name: "火災保険（2年）", amount: 22000, kind: "warn", target: true, saveEst: 12000, note: "指定でなければネット保険（年4〜5千円）へ切替で大幅削減" },
+      { id: "key", name: "鍵交換代", amount: 22000, kind: "warn", target: false, saveEst: 11000, note: "国交省ガイドライン上は貸主負担の考え方。交渉余地あり" },
+      { id: "guarantor", name: "保証会社初回保証料", amount: 60000, kind: "fixed", target: false, saveEst: 0, note: "家賃50%前後が相場。必須条件のことが多い" },
+      { id: "deposit", name: "敷金・礼金（各1ヶ月）", amount: 240000, kind: "fixed", target: false, saveEst: 0, note: "契約条件そのもの。礼金は他社比較で交渉余地あり" }
+    ]
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items)) return parsed;
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+
+  let state = loadState();
+  if (!state.tone) state.tone = "polite";
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  function yen(n) {
+    return "¥" + (Math.round(n) || 0).toLocaleString("ja-JP");
+  }
+
+  function classifyName(name, amount) {
+    const s = name;
+    if (/消毒|抗菌|消臭|害虫|虫|サポート|駆除|書類|事務|簡易消火|消火器|除菌/.test(s)) {
+      return { kind: "cut", target: true, saveEst: amount, note: "任意オプション・事務費の可能性が高く削減狙い目" };
+    }
+    if (/仲介/.test(s)) {
+      const half = Math.round(state.rent * 0.55);
+      const diff = Math.max(0, amount - half);
+      return { kind: "warn", target: diff > 0, saveEst: diff, note: "原則0.5ヶ月＋税が上限目安。差額の交渉余地あり" };
+    }
+    if (/火災|保険/.test(s)) {
+      const diff = Math.max(0, amount - 10000);
+      return { kind: "warn", target: diff > 0, saveEst: diff, note: "自己手配（2年約1万円前後）への切替可否を確認" };
+    }
+    if (/鍵/.test(s)) {
+      return { kind: "warn", target: false, saveEst: Math.round(amount * 0.5), note: "貸主負担・相見積もりの交渉余地あり" };
+    }
+    return { kind: "fixed", target: false, saveEst: 0, note: "契約上の基本費用（相場範囲か確認）" };
+  }
+
+  function computeSave(item) {
+    if (!item.target) return 0;
+    if (item.id === "broker" || /仲介/.test(item.name)) return Math.max(0, item.amount - Math.round(state.rent * 0.55));
+    if (item.id === "fire" || /火災|家財保険/.test(item.name)) return Math.max(0, item.amount - 10000);
+    if (item.kind === "cut") return item.amount;
+    return Math.min(item.amount, item.saveEst || item.amount);
+  }
+
+  function render() {
+    document.getElementById("rentInput").value = state.rent;
+    document.querySelectorAll(".tone-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tone === state.tone);
+    });
+
+    const listEl = document.getElementById("itemList");
+    listEl.innerHTML = "";
+
+    state.items.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.className = "item-row " + (item.kind === "cut" ? "cuttable" : item.kind === "warn" ? "negotiable" : "fixed");
+      const badgeLabel = item.kind === "cut" ? "削減候補" : item.kind === "warn" ? "交渉余地" : "基本費";
+      const badgeCls = item.kind === "cut" ? "cut" : item.kind === "warn" ? "warn" : "ok";
+
+      row.innerHTML = `
+        <div class="item-top">
+          <div class="item-name-wrap">
+            <span class="badge ${badgeCls}">${badgeLabel}</span>
+            <span class="item-name"></span>
+          </div>
+          <button class="del-btn" type="button" aria-label="削除">×</button>
+        </div>
+        <div class="item-controls">
+          <div class="input-yen">
+            <span>¥</span>
+            <input class="mono amt-input" type="number" inputmode="numeric" step="500" min="0">
+          </div>
+          <button class="toggle-btn ${item.target ? "selected" : ""}" type="button">
+            ${item.target ? "✓ 交渉に入れる" : "交渉に含めない"}
+          </button>
+        </div>
+        <p class="item-note"></p>
+      `;
+
+      row.querySelector(".item-name").textContent = item.name;
+      row.querySelector(".item-note").textContent = item.note || "";
+      const amtInput = row.querySelector(".amt-input");
+      amtInput.value = item.amount;
+
+      amtInput.addEventListener("input", (e) => {
+        state.items[idx].amount = Math.max(0, parseInt(e.target.value || "0", 10));
+        saveState();
+        updateSummaryAndMsg();
+      });
+
+      row.querySelector(".toggle-btn").addEventListener("click", () => {
+        state.items[idx].target = !state.items[idx].target;
+        saveState();
+        render();
+      });
+
+      row.querySelector(".del-btn").addEventListener("click", () => {
+        state.items.splice(idx, 1);
+        saveState();
+        render();
+      });
+
+      listEl.appendChild(row);
+    });
+
+    updateSummaryAndMsg();
+  }
+
+  function updateSummaryAndMsg() {
+    let total = 0;
+    let totalSave = 0;
+    const targets = [];
+
+    state.items.forEach((item) => {
+      total += Number(item.amount) || 0;
+      const s = computeSave(item);
+      totalSave += s;
+      if (item.target) targets.push({ item, save: s });
+    });
+
+    document.getElementById("heroSave").textContent = yen(totalSave);
+    document.getElementById("heroTotal").textContent = yen(total);
+    document.getElementById("heroAfter").textContent = yen(Math.max(0, total - totalSave));
+
+    const savePct = total > 0 ? Math.min(100, Math.round((totalSave / total) * 100)) : 0;
+    document.getElementById("barSave").style.width = savePct + "%";
+    document.getElementById("barKeep").style.width = (100 - savePct) + "%";
+
+    const rankEl = document.getElementById("heroRank");
+    if (totalSave >= 80000) rankEl.textContent = "🚨 交渉余地 特大";
+    else if (totalSave >= 30000) rankEl.textContent = "⚡ 交渉余地 あり";
+    else if (totalSave > 0) rankEl.textContent = "🔍 微調整レベル";
+    else rankEl.textContent = "✅ 適正に近い";
+
+    const lines = [];
+    if (state.tone === "firm") {
+      lines.push("お世話になっております。お送りいただいた初期費用のお見積もりを確認いたしました。");
+      lines.push("契約前提で前向きに検討しておりますが、法令および一般的な商慣習に照らし、以下をご確認・調整いただけますでしょうか。");
+    } else {
+      lines.push("お世話になっております。お送りいただいた初期費用のお見積もりを確認いたしました。");
+      lines.push("ぜひ前向きに申し込みたいと考えておりますが、下記項目についてご相談させていただけますでしょうか。");
+    }
+    lines.push("");
+
+    if (targets.length === 0) {
+      lines.push("（交渉に入れる項目を1つ以上ONにすると、ここに具体的な依頼文が生成されます）");
+    } else {
+      targets.forEach(({ item }) => {
+        if (/仲介/.test(item.name)) {
+          lines.push(state.tone === "firm"
+            ? `・${item.name}：宅建業法上、原則上限は賃料0.5ヶ月分＋税（${yen(Math.round(state.rent * 0.55))}）と認識しております。事前承諾を行っていないため、0.5ヶ月分＋税へご修正をお願いいたします。`
+            : `・${item.name}：宅建業法上の原則である0.5ヶ月分＋税（${yen(Math.round(state.rent * 0.55))}）へのご調整は可能でしょうか。`);
+        } else if (/火災|保険/.test(item.name)) {
+          lines.push(state.tone === "firm"
+            ? `・${item.name}：指定補償（借家人賠償等）を満たす保険へ自分で加入したく、保険証券の提出による切替は可能でしょうか。`
+            : `・${item.name}：指定の補償条件を満たす保険へ自分で加入することは可能でしょうか。`);
+        } else if (/鍵/.test(item.name)) {
+          lines.push(`・${item.name}：貸主様ご負担、または任意での見直しは可能でしょうか。`);
+        } else {
+          lines.push(state.tone === "firm"
+            ? `・${item.name}（${yen(item.amount)}）：任意付帯商品と認識しております。加入は希望しないため、見積もりから除外をお願いいたします。`
+            : `・${item.name}（${yen(item.amount)}）：任意オプションであれば外していただくことは可能でしょうか。`);
+        }
+      });
+    }
+    lines.push("");
+    lines.push("上記が調整可能でしたら、すぐに申込手続きを進めたく存じます。ご確認のほどよろしくお願いいたします。");
+
+    document.getElementById("msgBox").value = lines.join("\n");
+  }
+
+  document.getElementById("parseBtn").addEventListener("click", () => {
+    const raw = document.getElementById("pasteBox").value.trim();
+    if (!raw) { showToast("見積もり文面を貼り付けてください"); return; }
+    const parsed = [];
+    raw.split(/\r?\n/).forEach((line) => {
+      const clean = line.replace(/,/g, "").trim();
+      const m = clean.match(/^(.+?)[\s:：　¥￥]*([0-9]{3,7})\s*円?$/);
+      if (m) {
+        const name = m[1].replace(/[・●■□【】\[\]]/g, "").trim();
+        const amount = parseInt(m[2], 10);
+        if (name && !isNaN(amount)) {
+          const meta = classifyName(name, amount);
+          parsed.push({ id: "p_" + Date.now() + "_" + parsed.length, name, amount, ...meta });
+        }
+      }
+    });
+    if (parsed.length === 0) {
+      showToast("「項目名 金額」の行が見つかりませんでした");
+      return;
+    }
+    state.items = parsed;
+    saveState();
+    render();
+    showToast(`${parsed.length}件の項目を取り込みました`);
+  });
+
+  document.getElementById("photoInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = document.getElementById("photoPreview");
+      img.src = ev.target.result;
+      img.style.display = "block";
+      showToast("写真を表示しました");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("presetChips").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    const name = btn.dataset.name;
+    const amount = parseInt(btn.dataset.amt, 10);
+    const meta = classifyName(name, amount);
+    state.items.unshift({ id: "chip_" + Date.now(), name, amount, ...meta });
+    saveState();
+    render();
+    showToast(`${name} を追加しました`);
+  });
+
+  document.getElementById("rentInput").addEventListener("input", (e) => {
+    state.rent = Math.max(0, parseInt(e.target.value || "0", 10));
+    saveState();
+    updateSummaryAndMsg();
+  });
+
+  document.getElementById("addBtn").addEventListener("click", () => {
+    const nameEl = document.getElementById("newName");
+    const amtEl = document.getElementById("newAmt");
+    const name = nameEl.value.trim();
+    const amount = Math.max(0, parseInt(amtEl.value || "0", 10));
+    if (!name) return;
+    const meta = classifyName(name, amount);
+    state.items.push({ id: "custom_" + Date.now(), name, amount, ...meta });
+    nameEl.value = "";
+    amtEl.value = "";
+    saveState();
+    render();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    saveState();
+    render();
+    showToast("初期例に戻しました");
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    const box = document.getElementById("msgBox");
+    try {
+      await navigator.clipboard.writeText(box.value);
+      showToast("コピーしました");
+    } catch (e) {
+      box.focus();
+      box.select();
+      if (box.setSelectionRange) box.setSelectionRange(0, box.value.length);
+      showToast("選択しました（長押しでコピー）");
+    }
+  });
+
+  document.querySelectorAll(".tone-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.tone = btn.dataset.tone;
+      saveState();
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
